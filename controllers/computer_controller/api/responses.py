@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -109,7 +110,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def internal_error_handler(request: Request, exc: Exception):
-        del exc
+        logging.getLogger(__name__).exception("unhandled HTTP failure")
         request_id = _request_id(request)
         return error_response(
             request_id,

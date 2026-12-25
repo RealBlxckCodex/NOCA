@@ -358,6 +358,22 @@ class Phase1HttpApplicationService:
                     "Visual capture could not form a valid state.",
                     {"backend_category": "capture_failed"},
                 ) from None
+            except RuntimeError as exc:
+                # Platform adapters raise their own RuntimeError subclasses
+                # (e.g. WindowsVisualUnavailable). Surface the reason instead
+                # of leaking a generic HTTP 500.
+                logging.getLogger(__name__).warning(
+                    "visual capture failed: %s: %s", type(exc).__name__, exc
+                )
+                raise HttpSurfaceRefusal(
+                    ErrorCode.CAPTURE_UNAVAILABLE,
+                    "Visual capture failed on the platform adapter.",
+                    {
+                        "backend_category": "capture_failed",
+                        "reason": str(exc)[:128],
+                        "error_type": type(exc).__name__,
+                    },
+                ) from None
         except BaseException:
             primary_failed = True
             raise
